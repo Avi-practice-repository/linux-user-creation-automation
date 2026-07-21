@@ -1,0 +1,35 @@
+---
+- name: create linux user and group
+  hosts: servers
+  become: yes
+
+  tasks:
+    - name: create devops group
+      group: 
+        name: devops
+        state: present
+
+    - name: create user
+      user: 
+        name: avinash
+        group: devops
+        shell: /bin/bash
+        create_home: yes
+        state: present
+    
+    - name: create welcome file
+      copy: 
+        content: "Welcome to the new linux user account"
+        dest: /home/avinash/welcome.txt
+        owner: avinash
+        group: devops
+        mode: "0644"
+        
+    - name: check user avinash
+      command: id avinash
+      register: user_result
+      changed_when: false
+
+    - name: Display user details
+      debug: 
+        var: user_result.stdout    

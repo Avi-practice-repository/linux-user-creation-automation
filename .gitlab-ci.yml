@@ -1,0 +1,31 @@
+image: python:3.12-slim
+
+stages: 
+  - validate
+  - deploy
+
+before_script:
+  - pip install ansible-core 
+  - apt-get update
+  - apt-get install -y openssh-client
+
+  
+validate_playbook:
+  stage: validate
+  script:
+    - printf "[servers]\nlocalhost ansible_connection=local\n" > test_inventory.ini
+    - ansible-playbook -i test_inventory.ini create_user.yml --syntax-check
+deploy_user:
+  stage: deploy
+  script:
+    - mkdir -p ~/.ssh
+    - chmod 400 "$SSH_PRIVATE_KEY"
+    - chmod 700 ~/.ssh
+    - ssh-keyscan -H "$SERVER_IP" >> ~/.ssh/known_hosts
+
+    - ansible -i inventory.ini servers -m ping
+    - ansible-playbook -i inventory.ini create_user.yml
+
+  when: manual 
+  only: 
+  - main
